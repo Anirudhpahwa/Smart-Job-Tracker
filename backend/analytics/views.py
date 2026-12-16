@@ -1,8 +1,9 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from .services import calculate_user_analytics, compute_weekly_analytics
+from .services import calculate_user_analytics
 from .models import WeeklyAnalytics
+from .tasks import recompute_user_analytics
 
 
 class UserAnalyticsView(APIView):
@@ -35,10 +36,6 @@ class RecomputeAnalyticsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        user = request.user
-        compute_weekly_analytics(user)
-        
-        return Response({
-            'message': 'Analytics recomputed successfully',
-            'data': calculate_user_analytics(user)
-        })
+        recompute_user_analytics.delay(request.user.id)
+
+        return Response({'message': 'Recompute started'}, status=202)
